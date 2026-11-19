@@ -310,6 +310,7 @@ body.shot-editor .brand p { visibility: hidden; }
 
 body.shot-cover .bar { display: none; }
 body.shot-cover .panel { display: none; }
+body.shot-cover .studio { grid-template-columns: 1fr; }
 body.shot-cover .stage { padding: 0; gap: 0; }
 body.shot-cover .poster-frame { padding: 0; border: 0; border-radius: 0; box-shadow: none; }
 body.shot-cover #poster { max-width: 100vw; max-height: 100vh; }
