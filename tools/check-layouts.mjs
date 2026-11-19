@@ -70,6 +70,8 @@ const outDir = join(repo, 'out', 'layouts');
 mkdirSync(outDir, { recursive: true });
 
 const cases = [
+  ['vice', 'sunset', 'SUNSET RUN'],
+  ['vice', 'neon', 'LAST LIGHT'],
   ['duo', 'sunset', 'SUNSET RUN'],
   ['trio', 'magenta', 'NIGHT SHIFT'],
   ['stack', 'neon', 'LAST LIGHT'],

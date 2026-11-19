@@ -1,6 +1,6 @@
 [
-  { "name": "1-cover.jpg", "shot": "cover", "query": "?shot=cover&layout=duo&palette=sunset&title=SUNSET%20RUN&kicker=SUNSET%20SIX", "export": "wide", "w": 1280, "h": 720 },
+  { "name": "1-cover.jpg", "shot": "cover", "query": "?shot=cover&layout=vice&palette=sunset&title=SUNSET%20RUN&kicker=SUNSET%20SIX", "export": "wide", "w": 1280, "h": 720 },
   { "name": "2-editor.jpg", "shot": "editor", "query": "?shot=editor", "w": 1280, "h": 1000 },
-  { "name": "3-cover-square.jpg", "shot": "cover", "query": "?shot=cover&layout=trio&palette=magenta&title=NIGHT%20SHIFT&kicker=SUNSET%20SIX", "export": "square", "w": 640, "h": 640 },
-  { "name": "4-cover-story.jpg", "shot": "cover", "query": "?shot=cover&layout=stack&palette=neon&title=LAST%20LIGHT&kicker=SUNSET%20SIX", "export": "portrait", "w": 819, "h": 1024 }
+  { "name": "3-cover-square.jpg", "shot": "cover", "query": "?shot=cover&layout=vice&palette=magenta&title=NIGHT%20SHIFT&kicker=SUNSET%20SIX", "export": "square", "w": 640, "h": 640 },
+  { "name": "4-cover-story.jpg", "shot": "cover", "query": "?shot=cover&layout=vice&palette=neon&title=LAST%20LIGHT&kicker=SUNSET%20SIX", "export": "portrait", "w": 819, "h": 1024 }
 ]

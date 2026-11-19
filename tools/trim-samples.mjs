@@ -13,9 +13,16 @@ import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const samples = join(here, '..', 'app', 'samples');
 
-/** The bars to cut, per file: the height to keep and the offset of the kept band from the top. */
+/**
+ * The bars to cut, per file: the height to keep, the width to keep and the offset of the kept band from the top.
+ *
+ * The image model sometimes returns a frame with black bars, or writes a mark in the corner; both are cut off
+ * here rather than shipped.
+ */
 const TRIMS = {
-  'neon-trio.jpg': { height: 600, top: 60 },
+  'neon-trio.jpg': { height: 600, width: 1280, top: 60 },
+  'tunnel-lights.jpg': { height: 620, width: 1280, top: 50 },
+  'boardwalk-dusk.jpg': { height: 1110, width: 840, top: 0 },
 };
 
 for (const name of readdirSync(samples)) {
@@ -25,7 +32,7 @@ for (const name of readdirSync(samples)) {
   if (trim) {
     const cropped = join(samples, `.trim-${name}`);
     execFileSync('sips', [
-      '--cropToHeightWidth', String(trim.height), '1280',
+      '--cropToHeightWidth', String(trim.height), String(trim.width),
       '--cropOffset', String(trim.top), '0',
       file, '--out', cropped,
     ]);

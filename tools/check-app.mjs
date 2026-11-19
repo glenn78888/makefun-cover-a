@@ -97,7 +97,15 @@ const results = [];
 results.push(
   await check('the app loads its samples', `(() => {
     const n = window.coverApp.library.photos.length;
-    return { ok: n === 6, note: n + ' photos' };
+    return { ok: n === 10, note: n + ' photos' };
+  })()`),
+);
+
+results.push(
+  await check('every panel of the grid holds a picture', `(() => {
+    const state = window.coverApp.state;
+    const empty = state.panels.filter((panel) => !panel.photo).length;
+    return { ok: empty === 0, note: state.panels.length + ' panels, ' + empty + ' empty' };
   })()`),
 );
 

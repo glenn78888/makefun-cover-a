@@ -10,6 +10,10 @@ const SAMPLE_PHOTOS = [
   { id: 'neon-trio', name: 'Neon trio', file: 'samples/neon-trio.jpg' },
   { id: 'sunset-boulevard', name: 'Sunset boulevard', file: 'samples/sunset-boulevard.jpg' },
   { id: 'neon-tail-lights', name: 'Tail lights', file: 'samples/neon-tail-lights.jpg' },
+  { id: 'tunnel-lights', name: 'Tunnel lights', file: 'samples/tunnel-lights.jpg' },
+  { id: 'boardwalk-dusk', name: 'Boardwalk dusk', file: 'samples/boardwalk-dusk.jpg' },
+  { id: 'rooftop-sunset', name: 'Rooftop sunset', file: 'samples/rooftop-sunset.jpg' },
+  { id: 'wheel-closeup', name: 'On the wheel', file: 'samples/wheel-closeup.jpg' },
 ];
 
 /** Loads an image from a URL, resolving once it can be drawn. */

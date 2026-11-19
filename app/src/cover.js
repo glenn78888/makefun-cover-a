@@ -89,6 +89,8 @@ function drawPanel(ctx, w, panel, area, photo, zoom, pan, palette, border) {
   }
   ctx.restore();
 
+  if (border <= 0) return;
+
   // The frame: a bright border, with a plate of colour a little behind it, the way a print is set slightly
   // off register.
   ctx.save();
@@ -110,6 +112,60 @@ function drawPanel(ctx, w, panel, area, photo, zoom, pan, palette, border) {
   ctx.strokeStyle = palette.ink;
   ctx.lineWidth = border;
   ctx.strokeRect(x + border / 2, y + border / 2, pw - border, ph - border);
+  ctx.restore();
+}
+
+/**
+ * The seams of a grid layout: the light gutter between the blocks.
+ *
+ * The blocks are drawn edge to edge and the gutter is stroked on top of them, one short rule for every edge a
+ * block has, so a block that covers two grid cells is not cut in half by the grid.
+ */
+function drawSeams(ctx, w, area, layout, variant, palette) {
+  const seam = layout.seam * w;
+  const { columns, rows, cells } = variant;
+
+  // Which edges the blocks have: a horizontal edge at a row for a span of columns, and a vertical edge at a
+  // column for a span of rows.
+  const horizontal = new Map();
+  const vertical = new Map();
+  for (const cell of cells) {
+    for (const row of [cell.r0, cell.r1 + 1]) {
+      if (!horizontal.has(row)) horizontal.set(row, new Set());
+      for (let c = cell.c0; c <= cell.c1; c++) horizontal.get(row).add(c);
+    }
+    for (const column of [cell.c0, cell.c1 + 1]) {
+      if (!vertical.has(column)) vertical.set(column, new Set());
+      for (let r = cell.r0; r <= cell.r1; r++) vertical.get(column).add(r);
+    }
+  }
+
+  ctx.save();
+  ctx.strokeStyle = palette.ink;
+  ctx.lineWidth = seam;
+  ctx.lineCap = 'butt';
+  for (const [row, spans] of horizontal) {
+    const y = area.top + (row / rows) * area.height;
+    for (const column of spans) {
+      const x0 = (column / columns) * w;
+      const x1 = ((column + 1) / columns) * w;
+      ctx.beginPath();
+      ctx.moveTo(x0, y);
+      ctx.lineTo(x1, y);
+      ctx.stroke();
+    }
+  }
+  for (const [column, spans] of vertical) {
+    const x = (column / columns) * w;
+    for (const row of spans) {
+      const y0 = area.top + (row / rows) * area.height;
+      const y1 = area.top + ((row + 1) / rows) * area.height;
+      ctx.beginPath();
+      ctx.moveTo(x, y0);
+      ctx.lineTo(x, y1);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
@@ -185,43 +241,64 @@ function drawVignette(ctx, w, h, palette, strength) {
   ctx.fillRect(0, 0, w, h);
 }
 
-/** Splits the title into at most two lines that fit the width. */
-function titleLines(title, width, maxSize) {
+/**
+ * Splits the title into the lines it takes: one line if it fits at the size a single line wants, otherwise two,
+ * each of which still fits the page.
+ */
+function titleLines(title, width, capOne, capTwo) {
   const words = title.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return [];
-  const lines = [''];
-  for (const word of words) {
-    const candidate = lines.length === 1 ? `${lines[0]} ${word}`.trim() : `${lines[lines.length - 1]} ${word}`.trim();
-    const size = fitSize(candidate, width, maxSize, 10);
-    if (measureText(candidate, size) <= width || lines[lines.length - 1] === '') {
-      lines[lines.length - 1] = candidate;
-    } else {
-      lines.push(word);
-    }
+  const one = words.join(' ');
+  if (measureText(one, capOne) <= width) return [one];
+  if (words.length >= 2) {
+    const first = words[0];
+    const second = words.slice(1).join(' ');
+    const size = fitSize(second, width, capTwo, 10);
+    return [first, second];
   }
-  return lines.slice(0, 2);
+  return [one];
 }
 
 /**
  * The measurements of the poster's bottom band: how tall it is, where the rule and the title sit, how big the
  * letters are. The panels are placed above it, so the two agree on where the page is divided.
+ *
+ * A grid poster gets a band of its own: the title sits at the foot of the page with room for its rim, and the
+ * small words sit on the rule above it.
  */
 function measureBand(w, h, state) {
   const margin = w * 0.055;
   const titleWidth = w - margin * 2;
   const subtitleSize = Math.max(9, h * 0.022);
   const subtitleText = state.subtitle.trim().toUpperCase();
+  const block = Boolean(state.layout.block);
 
-  const lines = titleLines(state.title, titleWidth, h * 0.19);
-  const capMax = lines.length > 1 ? h * 0.105 : Math.min(w * 0.115, h * 0.155);
+  const capOne = Math.min(w * 0.135, h * 0.175);
+  const capTwo = h * 0.105;
+  const lines = titleLines(state.title, titleWidth, capOne, capTwo);
+  const capMax = lines.length > 1 ? capTwo : capOne;
   const capSize = lines.length ? Math.min(capMax, fitSize(lines[0], titleWidth, capMax, 10)) : capMax;
 
   // Two lines need room for the rim of the letters, so they sit further apart than the cap height.
   const lineStep = capSize * (lines.length > 1 ? 1.34 : 1.04);
   const kickerBlock = h * 0.052;
-  const titleBlock = capSize + lineStep * (lines.length - 1);
-  const bandHeight = kickerBlock + titleBlock + h * 0.045 + (subtitleText ? subtitleSize * 1.9 : 0);
-  const bandTop = h - bandHeight;
+
+  let bandTop;
+  let ruleY;
+  let titleBaseline;
+  if (block) {
+    // The title stands on the foot of the page and the rule sits above it, so a second line has room.
+    const bandHeight = capSize + lineStep * (lines.length - 1) + h * 0.16;
+    bandTop = h - bandHeight;
+    ruleY = bandTop + kickerBlock;
+    titleBaseline = h - h * 0.075 - lineStep * (lines.length - 1);
+  } else {
+    const titleBlock = capSize + lineStep * (lines.length - 1);
+    const bandHeight = kickerBlock + titleBlock + h * 0.045 + (subtitleText ? subtitleSize * 1.9 : 0);
+    bandTop = h - bandHeight;
+    ruleY = bandTop + kickerBlock;
+    titleBaseline = bandTop + kickerBlock + h * 0.03 + capSize;
+  }
 
   return {
     margin,
@@ -231,9 +308,8 @@ function measureBand(w, h, state) {
     subtitleSize,
     subtitleText,
     bandTop,
-    bandHeight,
-    ruleY: bandTop + kickerBlock,
-    titleBaseline: bandTop + kickerBlock + h * 0.03 + capSize,
+    ruleY,
+    titleBaseline,
     lineStep,
     panelTop: h * 0.045,
     panelBottom: bandTop - h * 0.02,
@@ -241,16 +317,27 @@ function measureBand(w, h, state) {
 }
 
 /** The lettering: the kicker, the title and the subtitle, over the bottom band of the poster. */
-function drawLettering(ctx, w, h, state, palette, band) {
+function drawLettering(ctx, w, h, state, palette, band, layout) {
   const { margin, titleWidth, lines, capSize, subtitleSize, subtitleText, ruleY, titleBaseline, lineStep } = band;
 
-  // The band the words sit on: a deep wash that keeps the type legible over the paper.
-  const wash = ctx.createLinearGradient(0, band.bandTop - h * 0.08, 0, h);
-  wash.addColorStop(0, 'rgba(0,0,0,0)');
-  wash.addColorStop(0.32, `${palette.deep}d9`);
-  wash.addColorStop(1, `${palette.deep}f7`);
-  ctx.fillStyle = wash;
-  ctx.fillRect(0, band.bandTop - h * 0.08, w, h - band.bandTop + h * 0.08);
+  // The band the words sit on. A grid poster gets a solid block of colour, the way a magazine puts its
+  // headline on a panel; the others get a deep wash that keeps the type legible over the paper.
+  if (layout.block) {
+    ctx.fillStyle = palette.deep;
+    ctx.fillRect(0, band.bandTop, w, h - band.bandTop);
+    const tint = ctx.createLinearGradient(0, band.bandTop, 0, h);
+    tint.addColorStop(0, `${palette.accent}33`);
+    tint.addColorStop(1, `${palette.accent}00`);
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, band.bandTop, w, h - band.bandTop);
+  } else {
+    const wash = ctx.createLinearGradient(0, band.bandTop - h * 0.08, 0, h);
+    wash.addColorStop(0, 'rgba(0,0,0,0)');
+    wash.addColorStop(0.32, `${palette.deep}d9`);
+    wash.addColorStop(1, `${palette.deep}f7`);
+    ctx.fillStyle = wash;
+    ctx.fillRect(0, band.bandTop - h * 0.08, w, h - band.bandTop + h * 0.08);
+  }
 
   // The rule above the title, with a small diamond in the middle.
   ctx.strokeStyle = `${palette.accent}dd`;
@@ -271,7 +358,8 @@ function drawLettering(ctx, w, h, state, palette, band) {
   ctx.closePath();
   ctx.fill();
 
-  // The kicker, in small spaced capitals, and the issue number at the other end of the rule.
+  // The kicker, in small spaced capitals, and the issue number at the other end of the rule. On a grid poster
+  // the small words share the rule with the subtitle, and the issue number becomes a tag over the pictures.
   if (state.kicker.trim()) {
     const kicker = state.kicker.trim().toUpperCase();
     const size = Math.max(10, h * 0.026);
@@ -285,18 +373,42 @@ function drawLettering(ctx, w, h, state, palette, band) {
   const issue = 'NO. 06';
   const issueSize = Math.max(9, h * 0.022);
   const issueWidth = measureText(issue, issueSize, 0.24);
-  drawText(ctx, issue, w - margin - issueWidth, ruleY - h * 0.022, issueSize, `${palette.ink}bb`, {
-    weight: 0.13,
-    tracking: 0.24,
-    slant: 0.05,
-    seed: 5,
-  });
+  if (layout.block) {
+    if (subtitleText) {
+      const width = measureText(subtitleText, subtitleSize, 0.2);
+      drawText(ctx, subtitleText, w - margin - width, ruleY - h * 0.024, subtitleSize, `${palette.ink}cc`, {
+        weight: 0.13,
+        tracking: 0.2,
+        slant: 0.05,
+        seed: 29,
+      });
+    }
+    // The issue number, printed on a small tag in the corner of the pictures.
+    const tagWidth = issueWidth + h * 0.03;
+    const tagHeight = h * 0.05;
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = palette.deep;
+    ctx.fillRect(margin, h * 0.03, tagWidth, tagHeight);
+    ctx.restore();
+    drawText(ctx, issue, margin + h * 0.015, h * 0.03 + tagHeight * 0.7, issueSize, palette.ink, {
+      weight: 0.13,
+      tracking: 0.24,
+      slant: 0.05,
+      seed: 5,
+    });
+  } else {
+    drawText(ctx, issue, w - margin - issueWidth, ruleY - h * 0.022, issueSize, `${palette.ink}bb`, {
+      weight: 0.13,
+      tracking: 0.24,
+      slant: 0.05,
+      seed: 5,
+    });
+  }
 
   // The title itself.
-  let titleWidthUsed = 0;
   lines.forEach((line, index) => {
     const lineSize = fitSize(line, titleWidth, capSize, 10);
-    titleWidthUsed = Math.max(titleWidthUsed, measureText(line, lineSize, 0.045));
     drawText(ctx, line, margin, titleBaseline + index * lineStep, lineSize, palette.ink, {
       weight: 0.22,
       tracking: 0.045,
@@ -307,12 +419,14 @@ function drawLettering(ctx, w, h, state, palette, band) {
     });
   });
 
-  // The subtitle: beside a one-line title when the page is wide enough for it, under the title otherwise.
-  if (subtitleText) {
-    const subtitleWidth = measureText(subtitleText, subtitleSize, 0.2);
-    const gap = w - margin * 2 - titleWidthUsed - subtitleWidth;
+  // The subtitle: on the rule of a grid poster, beside a one-line title when the page is wide enough for it,
+  // under the title otherwise.
+  if (subtitleText && !layout.block) {
+    const width = measureText(subtitleText, subtitleSize, 0.2);
+    const titleWidthUsed = measureText(lines[0] ?? '', capSize, 0.045);
+    const gap = w - margin * 2 - titleWidthUsed - width;
     const beside = lines.length === 1 && gap > margin * 1.6;
-    const x = beside ? w - margin - subtitleWidth : margin;
+    const x = beside ? w - margin - width : margin;
     const y = beside ? titleBaseline : h - h * 0.028;
     drawText(ctx, subtitleText, x, y, subtitleSize, `${palette.ink}dd`, {
       weight: 0.13,
@@ -338,12 +452,40 @@ function drawKeyline(ctx, w, h, palette) {
 }
 
 /**
+ * The strip of the page the panels sit in: a grid layout runs to the very edge of the paper; the others keep a
+ * margin. The editor and the renderer share this, so a click and a picture always agree.
+ */
+function panelArea(band, layout) {
+  return layout.grid
+    ? { top: 0, height: band.bandTop }
+    : { top: band.panelTop, height: band.panelBottom - band.panelTop };
+}
+
+/**
+ * Everything the poster's geometry comes down to: the title band, the strip of page the panels sit in, the
+ * variant of the layout that suits that strip, and the panels themselves.
+ *
+ * The renderer, the editor's hit test and the photo mixer all ask this, so a click, a picture and a drawn
+ * panel always agree on where everything is.
+ */
+function posterGeometry(w, h, state) {
+  const band = measureBand(w, h, state);
+  const layout = state.layout;
+  const area = panelArea(band, layout);
+  const aspect = area.height > 0 ? w / area.height : 1;
+  const variant = variantOf(layout, aspect > 1.6 ? 'wide' : 'tall');
+  return { band, area, layout, variant, width: w, height: h, panels: panelsOf(layout, variant) };
+}
+
+/**
  * Draws the cover.
  *
- *   ctx     the 2D context of a canvas of w by h pixels
- *   state   the poster's state: the layout, the palette, the panels and the words
+ *   ctx       the 2D context of a canvas of w by h pixels
+ *   state     the poster's state: the layout, the palette, the panels and the words
+ *   geometry  the layout and the panels for this size, when it is not the one the editor shows
+ *   photos    the picture for each panel, when it is not the one the editor shows
  */
-function drawCover(ctx, w, h, state) {
+function drawCover(ctx, w, h, state, geometry = null, photos = null) {
   const palette = state.palette;
   const layout = state.layout;
   const unit = Math.min(w, h) / 1080;
@@ -352,25 +494,27 @@ function drawCover(ctx, w, h, state) {
   ctx.clearRect(0, 0, w, h);
   drawSky(ctx, w, h, palette);
 
-  // The band of words at the foot, and the panel area above it.
-  const band = measureBand(w, h, state);
-  const area = { top: band.panelTop, height: band.panelBottom - band.panelTop };
+  // The band of words at the foot, the panel area above it, and the panels themselves.
+  const geo = geometry ?? posterGeometry(w, h, state);
+  const { band, area, variant, panels } = geo;
+  const pictures = photos ?? panels.map((_, index) => state.panels[index]?.photo ?? null);
 
-  const border = Math.max(3, h * 0.011);
-  layout.panels.forEach((panel, index) => {
+  const border = layout.seam ? 0 : Math.max(3, h * 0.011);
+  panels.forEach((panel, index) => {
     const panelState = state.panels[index] ?? {};
     drawPanel(
       ctx,
       w,
       panel,
       area,
-      panelState.photo ?? null,
+      pictures[index] ?? null,
       panelState.zoom ?? 1,
       panelState.pan ?? { x: 0, y: 0 },
       palette,
       border,
     );
   });
+  if (layout.seam) drawSeams(ctx, w, area, layout, variant, palette);
 
   // The whole poster in the palette's colour, lightly.
   ctx.save();
@@ -379,11 +523,11 @@ function drawCover(ctx, w, h, state) {
   ctx.fillRect(0, 0, w, h);
   ctx.restore();
 
-  drawLettering(ctx, w, h, state, palette, band);
+  drawLettering(ctx, w, h, state, palette, band, layout);
   drawHalftone(ctx, w, h, palette, state.halftone, Math.max(3, Math.round(6 * unit)));
   drawGrain(ctx, w, h, state.grain, 17);
   drawVignette(ctx, w, h, palette, state.vignette);
-  drawKeyline(ctx, w, h, palette);
+  if (!layout.grid) drawKeyline(ctx, w, h, palette);
   ctx.restore();
 }
 

@@ -86,6 +86,47 @@ const SCENES = [
       'asphalt, distant street lights and soft bokeh only, no buildings, no signs, no posters, no labels, no writing of ' +
       'any kind anywhere in the frame, no text, no lettering, no watermark.',
   },
+  {
+    name: 'tunnel-lights',
+    aspect_ratio: '16:9',
+    prompt:
+      'Cinematic 35mm photograph from behind of a fictional adult in a dark jacket driving a vintage convertible into a ' +
+      'long concrete tunnel at night, seen low and slightly off centre so the car is not symmetrical in the frame. ' +
+      'Cyan and amber light falls in bars across the car\'s shoulders and the wet road, motion blur on the spinning ' +
+      'wheels, visible film grain, halation around the lights, deep blacks. The tunnel walls are plain bare concrete ' +
+      'with no markings, no painted arrows, no lettering, no signage of any kind, no text, no watermark.',
+  },
+  {
+    name: 'boardwalk-dusk',
+    aspect_ratio: '3:4',
+    prompt:
+      'Candid 35mm photograph of a lone fictional adult seen from behind, walking away along a wooden beach boardwalk at ' +
+      'dusk, wearing a loose shirt and jeans, a long shadow stretching toward the camera. Warm orange sky over a grey ' +
+      'ocean, palm trees in silhouette, plank boards with worn grain and sand, visible film grain, a slightly tilted ' +
+      'horizon, an unbalanced composition with the figure off to one side. The frame is filled only by sky, sea, sand ' +
+      'and planks: the edges are empty, there is no border strip and no mark in any corner. No signs, no lettering, no ' +
+      'text, no watermark.',
+  },
+  {
+    name: 'rooftop-sunset',
+    aspect_ratio: '16:9',
+    prompt:
+      'Quiet 35mm photograph of a flat rooftop at sunset looking out over a low coastal town: a plain white water tower ' +
+      'on stilts with a completely blank, unmarked tank, a few flat roofs, a few palm trees, power lines, and the sea ' +
+      'beyond under a hazy orange and violet sky. Empty of people, weathered concrete and rust, visible film grain, ' +
+      'soft halation around the sun, a calm and slightly deserted feeling, an asymmetric composition with the water ' +
+      'tower off centre. Every surface is blank: the tank carries no paint, no letters and no badge, there are no ' +
+      'signs, no writing, no lettering, no text, no watermark.',
+  },
+  {
+    name: 'wheel-closeup',
+    aspect_ratio: '4:3',
+    prompt:
+      "Tight 35mm close-up of a fictional adult woman's hands resting on the rim of an old car steering wheel at dusk, " +
+      'knuckles and skin texture and a thin bracelet in sharp focus, the dashboard and windscreen blurred behind her. ' +
+      'Warm low sun across the knuckles, visible film grain, dust in the light, a candid unposed framing, slightly off ' +
+      'centre. No face, no logos, no badges, no lettering anywhere, no text, no watermark.',
+  },
 ];
 
 /** One picture from the model, as PNG bytes. */

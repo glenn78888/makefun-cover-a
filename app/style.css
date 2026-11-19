@@ -126,7 +126,7 @@ button.primary:hover { filter: brightness(1.08); }
 
 .layouts, .palettes { display: grid; gap: 6px; }
 
-.layouts { grid-template-columns: repeat(4, 1fr); }
+.layouts { grid-template-columns: repeat(3, 1fr); }
 
 .layout {
   display: flex;

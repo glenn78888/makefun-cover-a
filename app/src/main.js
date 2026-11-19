@@ -15,11 +15,11 @@ const POST_SIZES = [
 const photoLibrary = new PhotoLibrary();
 
 const state = {
-  layout: layoutById('duo'),
+  layout: layoutById('vice'),
   palette: paletteById('sunset'),
   title: 'SUNSET RUN',
   kicker: 'SUNSET SIX',
-  subtitle: 'a coastal caper in four frames',
+  subtitle: 'a coastal caper, one long night',
   grain: 0.55,
   vignette: 0.6,
   halftone: 0.4,
@@ -32,22 +32,79 @@ const posterCanvas = document.getElementById('poster');
 const posterCtx = posterCanvas.getContext('2d');
 const statusNote = document.getElementById('stage-note');
 
-/** The state a panel starts with: the first photo, zoomed to fit and centred. */
-function newPanel(index) {
+/** The state a panel starts with: the photo, zoomed to fit and centred. */
+function newPanel(photo) {
   return {
-    photo: photoLibrary.photos[index % Math.max(1, photoLibrary.photos.length)] ?? null,
+    photo: photo ?? null,
     zoom: 1,
     pan: { x: 0, y: 0 },
   };
 }
 
-/** Fills the panels with photos, keeping the ones that are already set where they can stay. */
-function syncPanels() {
-  const wanted = state.layout.panels.length;
+/**
+ * The picture that suits a panel best among the ones not taken yet: a tall panel takes a tall picture and a
+ * wide one takes a wide picture, so nothing is cut more than it has to be.
+ */
+function bestPhotoFor(panel, geometry, taken) {
+  const cellAspect = (panel.w * geometry.width) / Math.max(1, panel.h * geometry.area.height);
+  let best = null;
+  let bestScore = Infinity;
+  for (const photo of photoLibrary.photos) {
+    if (taken.has(photo.id)) continue;
+    const aspect = photo.image.naturalWidth / Math.max(1, photo.image.naturalHeight);
+    const score = Math.abs(Math.log(aspect / cellAspect));
+    if (score < bestScore) {
+      bestScore = score;
+      best = photo;
+    }
+  }
+  return best;
+}
+
+/**
+ * The photos a poster of a given shape shows: the ones a person chose for the panels they can see, and the
+ * best-fitting ones for the rest.
+ */
+function photosFor(geometry) {
+  const taken = new Set();
+  const out = geometry.panels.map((_, index) => {
+    const photo = state.panels[index]?.photo ?? null;
+    if (photo) taken.add(photo.id);
+    return photo;
+  });
+  for (let index = 0; index < out.length; index++) {
+    if (out[index]) continue;
+    out[index] = bestPhotoFor(geometry.panels[index], geometry, taken);
+    if (out[index]) taken.add(out[index].id);
+  }
+  return out;
+}
+
+/** A fresh picture for every panel, each matched to the shape of its panel. */
+function mixPhotos(geometry) {
+  const taken = new Set();
+  return geometry.panels.map((panel) => {
+    const photo = bestPhotoFor(panel, geometry, taken);
+    if (photo) taken.add(photo.id);
+    return photo;
+  });
+}
+
+/**
+ * Fills the panels with photos.
+ *
+ * The panels that already hold a picture keep it, so a layout change does not throw away a person's work;
+ * `reassign` puts the best-fitting photos back instead.
+ */
+function syncPanels(reassign = false) {
+  const geometry = posterGeometry(state.size.w, state.size.h, state);
+  const wanted = geometry.panels.length;
+  const photos = reassign ? mixPhotos(geometry) : photosFor(geometry);
   const panels = [];
   for (let i = 0; i < wanted; i++) {
     const existing = state.panels[i];
-    panels.push(existing && existing.photo ? existing : newPanel(i));
+    if (!reassign && existing && existing.photo) panels.push(existing);
+    else panels.push(newPanel(photos[i]));
   }
   state.panels = panels;
   if (state.selected >= wanted) state.selected = 0;
@@ -82,13 +139,13 @@ function buildLayouts() {
     button.dataset.id = layout.id;
     button.innerHTML =
       '<span class="diagram">' +
-      layout.panels
+      panelsOf(layout, variantOf(layout, 'tall'))
         .map((p) => `<i style="left:${p.x * 100}%;top:${p.y * 100}%;width:${p.w * 100}%;height:${p.h * 100}%"></i>`)
         .join('') +
       `</span><span>${layout.name}</span>`;
     button.addEventListener('click', () => {
       state.layout = layout;
-      syncPanels();
+      syncPanels(true);
       refresh();
     });
     host.append(button);
@@ -124,6 +181,8 @@ function buildSizes() {
     button.textContent = `${size.w}×${size.h}`;
     button.addEventListener('click', () => {
       state.size = size;
+      // The grid changes shape with the page, so the panels are laid out again for the new size.
+      syncPanels();
       refresh();
     });
     host.append(button);
@@ -161,14 +220,14 @@ function panelAt(clientX, clientY) {
   const rect = posterCanvas.getBoundingClientRect();
   const x = (clientX - rect.left) / rect.width;
   const y = (clientY - rect.top) / rect.height;
-  // The panels fill the strip of the poster above the title band, which the renderer measures.
-  const band = measureBand(state.size.w, state.size.h, state);
-  const top = band.panelTop / state.size.h;
-  const height = (band.panelBottom - band.panelTop) / state.size.h;
+  // The panels fill the strip of the poster the renderer measures, so a click and a picture always agree.
+  const { area, panels } = posterGeometry(state.size.w, state.size.h, state);
+  const top = area.top / state.size.h;
+  const height = area.height / state.size.h;
   if (height <= 0) return null;
   const panelY = (y - top) / height;
-  for (let i = 0; i < state.layout.panels.length; i++) {
-    const p = state.layout.panels[i];
+  for (let i = 0; i < panels.length; i++) {
+    const p = panels[i];
     if (x >= p.x && x <= p.x + p.w && panelY >= p.y && panelY <= p.y + p.h) return i;
   }
   return null;
@@ -209,7 +268,9 @@ function exportCover(size = state.size) {
   const out = document.createElement('canvas');
   out.width = size.w;
   out.height = size.h;
-  drawCover(out.getContext('2d'), size.w, size.h, state);
+  // The grid is laid out for the size being exported, so the picture is the one that size would show.
+  const geometry = posterGeometry(size.w, size.h, state);
+  drawCover(out.getContext('2d'), size.w, size.h, state, geometry, photosFor(geometry));
   return new Promise((resolve, reject) => {
     try {
       out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('the browser wrote no bytes'))), 'image/png');
@@ -327,10 +388,10 @@ function wireControls() {
     refresh();
   });
   document.getElementById('fill-all').addEventListener('click', () => {
-    const photos = photoLibrary.photos;
-    if (photos.length === 0) return;
+    const mixed = mixPhotos(posterGeometry(state.size.w, state.size.h, state));
+    if (mixed.length === 0) return;
     state.panels.forEach((panel, index) => {
-      panel.photo = photos[index % photos.length];
+      panel.photo = mixed[index] ?? panel.photo;
       panel.zoom = 1;
       panel.pan = { x: 0, y: 0 };
     });

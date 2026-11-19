@@ -138,7 +138,7 @@ function writeScaled(file, bytes, maxSide) {
   const out = join(shotsDir, file);
   execFileSync(
     'sips',
-    ['-s', 'format', 'jpeg', '-s', 'formatOptions', '92', '--resampleHeightWidthMax', String(maxSide), temp, '--out', out],
+    ['-s', 'format', 'jpeg', '-s', 'formatOptions', '84', '--resampleHeightWidthMax', String(maxSide), temp, '--out', out],
     { stdio: 'ignore' },
   );
   rmSync(temp, { force: true });
@@ -206,9 +206,9 @@ async function main() {
   // 768 by 480 cell, so the wide poster goes first: it shows the largest there. The others show the app's other
   // layouts and grades, each one the PNG the app itself wrote.
   const scenes = [
-    { file: '1-cover.jpg', size: 'wide', max: 1280, query: 'layout=duo&palette=sunset&title=SUNSET%20RUN&kicker=SUNSET%20SIX' },
-    { file: '3-cover-square.jpg', size: 'square', max: 640, query: 'layout=trio&palette=magenta&title=NIGHT%20SHIFT&kicker=SUNSET%20SIX' },
-    { file: '4-cover-story.jpg', size: 'portrait', max: 1024, query: 'layout=stack&palette=neon&title=LAST%20LIGHT&kicker=SUNSET%20SIX' },
+    { file: '1-cover.jpg', size: 'wide', max: 1280, query: 'layout=vice&palette=sunset&title=SUNSET%20RUN&kicker=SUNSET%20SIX' },
+    { file: '3-cover-square.jpg', size: 'square', max: 640, query: 'layout=vice&palette=magenta&title=NIGHT%20SHIFT&kicker=SUNSET%20SIX' },
+    { file: '4-cover-story.jpg', size: 'portrait', max: 1024, query: 'layout=vice&palette=neon&title=LAST%20LIGHT&kicker=SUNSET%20SIX' },
   ];
 
   for (const scene of scenes) {
