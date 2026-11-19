@@ -213,11 +213,13 @@ function measureBand(w, h, state) {
   const subtitleText = state.subtitle.trim().toUpperCase();
 
   const lines = titleLines(state.title, titleWidth, h * 0.19);
-  const capMax = lines.length > 1 ? h * 0.1 : Math.min(w * 0.115, h * 0.155);
+  const capMax = lines.length > 1 ? h * 0.105 : Math.min(w * 0.115, h * 0.155);
   const capSize = lines.length ? Math.min(capMax, fitSize(lines[0], titleWidth, capMax, 10)) : capMax;
 
+  // Two lines need room for the rim of the letters, so they sit further apart than the cap height.
+  const lineStep = capSize * (lines.length > 1 ? 1.34 : 1.04);
   const kickerBlock = h * 0.052;
-  const titleBlock = capSize * lines.length * 1.04;
+  const titleBlock = capSize + lineStep * (lines.length - 1);
   const bandHeight = kickerBlock + titleBlock + h * 0.045 + (subtitleText ? subtitleSize * 1.9 : 0);
   const bandTop = h - bandHeight;
 
@@ -232,6 +234,7 @@ function measureBand(w, h, state) {
     bandHeight,
     ruleY: bandTop + kickerBlock,
     titleBaseline: bandTop + kickerBlock + h * 0.03 + capSize,
+    lineStep,
     panelTop: h * 0.045,
     panelBottom: bandTop - h * 0.02,
   };
@@ -239,7 +242,7 @@ function measureBand(w, h, state) {
 
 /** The lettering: the kicker, the title and the subtitle, over the bottom band of the poster. */
 function drawLettering(ctx, w, h, state, palette, band) {
-  const { margin, titleWidth, lines, capSize, subtitleSize, subtitleText, ruleY, titleBaseline } = band;
+  const { margin, titleWidth, lines, capSize, subtitleSize, subtitleText, ruleY, titleBaseline, lineStep } = band;
 
   // The band the words sit on: a deep wash that keeps the type legible over the paper.
   const wash = ctx.createLinearGradient(0, band.bandTop - h * 0.08, 0, h);
@@ -294,7 +297,7 @@ function drawLettering(ctx, w, h, state, palette, band) {
   lines.forEach((line, index) => {
     const lineSize = fitSize(line, titleWidth, capSize, 10);
     titleWidthUsed = Math.max(titleWidthUsed, measureText(line, lineSize, 0.045));
-    drawText(ctx, line, margin, titleBaseline + index * lineSize * 1.04, lineSize, palette.ink, {
+    drawText(ctx, line, margin, titleBaseline + index * lineStep, lineSize, palette.ink, {
       weight: 0.22,
       tracking: 0.045,
       slant: 0.15,
@@ -304,11 +307,11 @@ function drawLettering(ctx, w, h, state, palette, band) {
     });
   });
 
-  // The subtitle: beside the title when the page is wide enough for it, under it otherwise.
+  // The subtitle: beside a one-line title when the page is wide enough for it, under the title otherwise.
   if (subtitleText) {
     const subtitleWidth = measureText(subtitleText, subtitleSize, 0.2);
     const gap = w - margin * 2 - titleWidthUsed - subtitleWidth;
-    const beside = gap > margin * 1.6;
+    const beside = lines.length === 1 && gap > margin * 1.6;
     const x = beside ? w - margin - subtitleWidth : margin;
     const y = beside ? titleBaseline : h - h * 0.028;
     drawText(ctx, subtitleText, x, y, subtitleSize, `${palette.ink}dd`, {
@@ -318,6 +321,20 @@ function drawLettering(ctx, w, h, state, palette, band) {
       seed: 29,
     });
   }
+}
+
+/**
+ * The keyline: a thin rule inside the edge of the poster, with the printer's corner marks, so the page reads as
+ * a printed sheet rather than a screenshot.
+ */
+function drawKeyline(ctx, w, h, palette) {
+  const inset = Math.min(w, h) * 0.022;
+  ctx.save();
+  ctx.globalAlpha = 0.45;
+  ctx.strokeStyle = palette.ink;
+  ctx.lineWidth = Math.max(1, h * 0.0018);
+  ctx.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
+  ctx.restore();
 }
 
 /**
@@ -366,6 +383,7 @@ function drawCover(ctx, w, h, state) {
   drawHalftone(ctx, w, h, palette, state.halftone, Math.max(3, Math.round(6 * unit)));
   drawGrain(ctx, w, h, state.grain, 17);
   drawVignette(ctx, w, h, palette, state.vignette);
+  drawKeyline(ctx, w, h, palette);
   ctx.restore();
 }
 
