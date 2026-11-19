@@ -3,21 +3,101 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cover Snap</title>
+<title>Sunset Six — Cover Studio</title>
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
-<main class="app">
-  <section class="controls">
-    <h1>Cover Snap</h1>
-    <p>A photo and a caption, made into a square cover.</p>
-    <label>Photo <input id="photo" type="file" accept="image/*"></label>
-    <label>Caption <input id="caption" type="text" maxlength="40" value="Sunset Heist"></label>
-    <button id="export" type="button">Export PNG 1080 x 1080</button>
-    <p id="status" role="status"></p>
-  </section>
-  <canvas id="cover" width="1080" height="1080" aria-label="The cover"></canvas>
+<header class="bar">
+  <div class="brand">
+    <span class="mark" aria-hidden="true"></span>
+    <div>
+      <h1>Sunset Six</h1>
+      <p>multi-panel cover art, drawn and printed in your browser</p>
+    </div>
+  </div>
+  <div class="bar-actions">
+    <div class="sizes" id="sizes" role="group" aria-label="Export size"></div>
+    <button id="export" class="primary" type="button">Export PNG</button>
+  </div>
+</header>
+
+<main class="studio">
+  <aside class="panel" id="controls">
+    <section>
+      <h2>Layout</h2>
+      <div class="layouts" id="layouts"></div>
+    </section>
+
+    <section>
+      <h2>Words</h2>
+      <label class="field">Kicker
+        <input id="kicker" type="text" maxlength="28" value="SUNSET SIX">
+      </label>
+      <label class="field">Title
+        <input id="title" type="text" maxlength="40" value="SUNSET RUN">
+      </label>
+      <label class="field">Subtitle
+        <input id="subtitle" type="text" maxlength="40" value="a coastal caper in four frames">
+      </label>
+    </section>
+
+    <section>
+      <h2>Colour</h2>
+      <div class="palettes" id="palettes"></div>
+    </section>
+
+    <section>
+      <h2>Photos</h2>
+      <p class="hint">Click a photo to drop it in the selected panel. Your own photos stay on this machine.</p>
+      <div class="thumbs" id="thumbs"></div>
+      <div class="row">
+        <label class="file">
+          <input id="upload" type="file" accept="image/*" multiple>
+          <span>Add photos</span>
+        </label>
+        <button id="fill-all" class="ghost" type="button">Mix</button>
+        <button id="fill-one" class="ghost" type="button">One photo</button>
+      </div>
+      <p class="hint" id="photo-note"></p>
+    </section>
+
+    <section>
+      <h2>Panel</h2>
+      <p class="hint" id="panel-name">Panel 1</p>
+      <label class="slider">Zoom
+        <input id="zoom" type="range" min="100" max="300" value="100">
+      </label>
+      <div class="row">
+        <button id="recenter" class="ghost" type="button">Recentre</button>
+        <button id="swap" class="ghost" type="button">Swap photo</button>
+      </div>
+      <p class="hint">Drag inside a panel on the poster to move the photo, then zoom to crop it.</p>
+    </section>
+
+    <section>
+      <h2>Print</h2>
+      <label class="slider">Grain <input id="grain" type="range" min="0" max="100" value="55"></label>
+      <label class="slider">Vignette <input id="vignette" type="range" min="0" max="100" value="60"></label>
+      <label class="slider">Halftone <input id="halftone" type="range" min="0" max="100" value="40"></label>
+    </section>
+
+    <p class="credit">Letters are drawn by the app itself. The samples are made with an image model; no game art is used.</p>
+  </aside>
+
+  <div class="stage" id="stage">
+    <div class="poster-frame" id="poster-frame">
+      <canvas id="poster" width="1080" height="1080" aria-label="The cover being made"></canvas>
+    </div>
+    <p class="stage-note" id="stage-note"></p>
+  </div>
 </main>
-<script type="module" src="./src/main.js"></script>
+
+<script src="./src/glyphs.js"></script>
+<script src="./src/lettering.js"></script>
+<script src="./src/layouts.js"></script>
+<script src="./src/palettes.js"></script>
+<script src="./src/photos.js"></script>
+<script src="./src/cover.js"></script>
+<script src="./src/main.js"></script>
 </body>
 </html>

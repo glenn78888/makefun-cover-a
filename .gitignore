@@ -1,0 +1,8 @@
+# The output of main.ts, written beside the repository when it runs.
+out/
+
+# The scratch profile headless Chrome leaves behind.
+.chrome-profile/
+
+# macOS.
+.DS_Store

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunset Six — lettering specimen</title>
+<style>
+  body { margin: 0; background: #1b1430; color: #fff; font: 13px system-ui, sans-serif; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c" width="1200" height="900"></canvas>
+<script src="../app/src/glyphs.js"></script>
+<script src="../app/src/lettering.js"></script>
+<script>
+  const { drawText, measureText } = window.SunsetSix.Lettering;
+  const ctx = document.getElementById('c').getContext('2d');
+  const lines = [
+    ['ABCDEFGHIJKLM', 66, { tracking: 0.08 }],
+    ['NOPQRSTUVWXYZ', 66, { tracking: 0.08 }],
+    ['0123456789 &?!', 66, { tracking: 0.08 }],
+    ['SUNSET RUN', 92, { tracking: 0.05, weight: 0.2 }],
+    ['SUNSET RUN', 92, { tracking: 0.14, weight: 0.17 }],
+    ['a coastal caper in four frames', 40, { tracking: 0.2, weight: 0.13 }],
+    ['HEAT WAVE 86', 56, { tracking: 0.12, weight: 0.18 }],
+  ];
+  let y = 90;
+  for (const [text, size, opts] of lines) {
+    drawText(ctx, text, 40, y, size, '#fff4e0', { slant: 0.12, seed: 7, ...opts });
+    y += size * 1.5;
+  }
+  window.__ready = true;
+</script>
+</body>
+</html>
